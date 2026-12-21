@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KNN • Dự đoán điểm học phần (Web Demo)</title>
+  <style>
+    :root {
+      --bg: #f3f6f8;
+      --surface: #ffffff;
+      --header: #14384b;
+      --accent: #11685e;
+      --accent-hover: #0e534b;
+      --text: #183649;
+      --muted: #526a7a;
+      --border: #d5e0e7;
+      --head-table: #dce7ed;
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+      --ok-bg: #ecfdf3;
+      --ok-text: #067647;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    header {
+      background: var(--header);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header .title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    header .meta {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 14px auto;
+      padding: 0 14px 24px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      background: #e6eef2;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: 9px 15px;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      margin-bottom: -1px;
+      padding-bottom: 10px;
+    }
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0 8px 8px 8px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(20, 56, 75, 0.06);
+    }
+    .panel.active { display: block; }
+    .predict-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .predict-grid { grid-template-columns: 1fr; }
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    label { font-size: 13px; color: var(--text); font-weight: 500; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #b9c9d4;
+      border-radius: 6px;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(17, 104, 94, 0.15);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 12px;
+      font-size: 13px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #b9c9d4;
+      background: #f4f7f9;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #e8eef2; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .result-head {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .result-sub {
+      white-space: pre-line;
+      color: var(--text);
+      line-height: 1.5;
+      margin-bottom: 6px;
+    }
+    .result-meta {
+      white-space: pre-line;
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .alert {
+      padding: 9px 12px;
+      border-radius: 6px;
+      margin: 10px 0;
+      font-size: 13px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecdca;
+    }
+    .alert.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid #abefc6;
+    }
+    .alert.warn {
+      background: #fffaeb;
+      color: #b54708;
+      border: 1px solid #fedf89;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid #e7edf1;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--head-table);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+    tbody tr:hover { background: #f6fafb; }
+    .foot-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .inline-fields {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    .inline-fields .field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .eval-top {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 14px;
+      margin: 10px 0 14px;
+    }
+    @media (max-width: 780px) {
+      .eval-top { grid-template-columns: 1fr; }
+    }
+    .hint { color: var(--muted); font-size: 12.5px; margin: 4px 0; }
+    .scroll-tall { max-height: 430px; overflow-y: auto; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e6f4f2;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">KNN / Dự đoán điểm học phần</div>
+    <div class="meta" id="headerMeta">Đang tải dữ liệu...</div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="du-doan">Dự đoán</button>
+      <button class="tab-btn" data-tab="so-sanh">So sánh sinh viên</button>
+      <button class="tab-btn" data-tab="du-lieu">Dữ liệu</button>
+      <button class="tab-btn" data-tab="danh-gia">Đánh giá</button>
+      <button class="tab-btn" data-tab="lich-su">Lịch sử</button>
+    </nav>
+
+    <!-- Tab 1: Dự đoán -->
+    <section class="panel active" id="tab-du-doan">
+      <div class="predict-grid">
+        <div>
+          <div class="form-row"><label for="fMon">Học phần</label><select id="fMon"></select></div>
+          <div class="form-row"><label for="fNam">Năm học</label><input id="fNam" type="text" value="2026–2027" /></div>
+          <div class="form-row">
+            <label for="fKy">Học kỳ</label>
+            <select id="fKy">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </div>
+          <div class="form-row"><label for="fTx1">TX1</label><input id="fTx1" type="text" value="7" /></div>
+          <div class="form-row"><label for="fTx2">TX2</label><input id="fTx2" type="text" value="8" /></div>
+          <div class="form-row"><label for="fNghi">Số tiết nghỉ</label><input id="fNghi" type="text" value="4" /></div>
+          <div class="form-row"><label for="fGpa">GPA hệ 4</label><input id="fGpa" type="text" value="3.0" /></div>
+          <div class="form-row"><label for="fK">K</label><input id="fK" type="text" value="5" /></div>
+          <div class="form-row"><label for="fDoDo">Độ đo</label><select id="fDoDo"></select></div>
+          <div class="form-row"><label for="fTrongSo">Trọng số</label><select id="fTrongSo"></select></div>
+          <div class="checkbox-row">
+            <input id="fGanKy" type="checkbox" />
+            <label for="fGanKy">Chỉ kỳ trước gần nhất</label>
+          </div>
+          <div class="btn-stack">
+            <button class="btn btn-primary" id="btnDuDoan">Dự đoán và lưu</button>
+            <button class="btn" id="btnXemGan">Xem sinh viên tương tự</button>
+            <button class="btn" id="btnNguoiMoi">Người dùng tiếp theo</button>
+          </div>
+        </div>
+
+        <div>
+          <div id="alertDuDoan" class="alert"></div>
+          <div class="result-head" id="kqDau">Chưa có kết quả.</div>
+          <div class="result-sub" id="kqPhu"></div>
+          <div class="result-meta" id="kqMeta"></div>
+
+          <div class="table-wrap">
+            <table id="tblMoc">
+              <thead>
+                <tr>
+                  <th>Mục tiêu</th>
+                  <th>Tổng cần đạt</th>
+                  <th>Thi tối thiểu</th>
+                  <th>Chênh lệch</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="foot-box">
+            <p class="hint">Thi theo bước 0,1. Chênh lệch = dự đoán − mốc cần đạt. Tổng dưới 4 là F.</p>
+            <div class="inline-fields">
+              <div class="field">
+                <label for="fDiemThi">Điểm thi của bạn</label>
+                <input id="fDiemThi" type="text" style="width: 82px" placeholder="Trống" />
+              </div>
+              <div class="field">
+                <label for="fMa">Mã ẩn danh</label>
+                <input id="fMa" type="text" style="width: 170px" placeholder="Để trống tự tạo" />
+                <button class="btn" type="button" id="btnXoaMa" style="padding: 5px 9px; font-size: 12.5px;">Mã mới</button>
+              </div>
+            </div>
+            <p class="hint">Chưa thi thì để trống. Có điểm thật, bấm <strong>Dự đoán và lưu</strong> để thêm vào <code>data/nguoi_dung.csv</code>.</p>
+            <p id="kqLuu" class="hint" style="color: var(--accent); font-weight: 600;"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: So sánh sinh viên -->
+    <section class="panel" id="tab-so-sanh">
+      <div id="alertSoSanh" class="alert"></div>
+      <div class="result-head" style="font-size: 16px;" id="soSanhHead">Chưa có dữ liệu so sánh.</div>
+      <p class="hint">Δ = bạn trừ sinh viên cũ. Điểm thi và tổng của bạn là dự đoán. <code>d</code> càng nhỏ thì hồ sơ càng giống.</p>
+      <div class="toolbar">
+        <button class="btn" id="btnXuatGan">Xuất bảng CSV</button>
+        <button class="btn btn-primary" id="btnVeMauTuSoSanh" style="display: none;">Chuyển về Mẫu + điểm thật</button>
+      </div>
+      <div class="table-wrap scroll-tall">
+        <table id="tblGan">
+          <thead>
+            <tr>
+              <th>Mã SV</th><th>Học kỳ</th><th>TX1</th><th>TX2</th><th>Nghỉ</th><th>GPA</th>
+              <th>Thi</th><th>Tổng</th><th>Chữ</th><th>Δ thi</th><th>Δ tổng</th><th>d</th>
+              <th>Δ TX1</th><th>Δ TX2</th><th>Δ nghỉ</th><th>Δ GPA</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Dữ liệu -->
+    <section class="panel" id="tab-du-lieu">
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnNguonMau">Mẫu + điểm thật</button>
+        <button class="btn" id="btnNguonThat">Chỉ điểm thật</button>
+        <input id="fTim" type="text" placeholder="Tìm mã, môn, học kỳ..." style="max-width: 260px;" />
+      </div>
+      <div id="alertDuLieu" class="alert"></div>
+      <p class="hint" id="demDuLieu">0 hồ sơ hiển thị.</p>
+      <div class="table-wrap scroll-tall">
+        <table id="tblDs">
+          <thead>
+            <tr>
+              <th>Mã SV</th><th>Học phần</th><th>Kỳ học</th><th>TX1</th><th>TX2</th>
+              <th>Nghỉ</th><th>GPA</th><th>Thi</th><th>Tổng</th><th>Chữ / Điều kiện</th><th>Nguồn</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 4: Đánh giá -->
+    <section class="panel" id="tab-danh-gia">
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnDanhGia">Đánh giá theo thời gian</button>
+        <button class="btn" id="btnApDungK" disabled>Áp dụng K</button>
+        <button class="btn" id="btnXuatSai">Xuất kết quả CSV</button>
+      </div>
+      <div id="alertDanhGia" class="alert"></div>
+      <p class="result-sub" id="infoDanhGia">Cấu hình lấy từ thẻ Dự đoán. Chọn K bằng kỳ áp chót, kiểm tra trên kỳ gần nhất.</p>
+      <div class="eval-top">
+        <div class="table-wrap">
+          <table id="tblCv">
+            <thead><tr><th>K</th><th>MAE kiểm định</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table id="tblMt">
+            <thead><tr id="headMt"></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="hint">Ma trận điểm chữ theo hàng thực tế, cột dự đoán. Bảng dưới xếp theo sai số thi giảm dần.</p>
+      <div class="table-wrap scroll-tall">
+        <table id="tblSai">
+          <thead>
+            <tr>
+              <th>Mã</th><th>Thi thật</th><th>Thi đoán</th><th>Sai số thi</th>
+              <th>Tổng thật</th><th>Tổng đoán</th><th>Chữ thật</th><th>Chữ đoán</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 5: Lịch sử -->
+    <section class="panel" id="tab-lich-su">
+      <div class="toolbar">
+        <button class="btn" id="btnTaiLich">Làm mới</button>
+        <button class="btn" id="btnXuatLich">Xuất lịch sử CSV</button>
+      </div>
+      <p class="hint">Kết quả lưu cục bộ trong <code>data/lich_su.db</code>. Cột Cần thi là mức tối thiểu để qua môn.</p>
+      <div class="table-wrap scroll-tall">
+        <table id="tblLich">
+          <thead>
+            <tr>
+              <th>Lúc</th><th>Học phần</th><th>Học kỳ</th><th>TX1</th><th>TX2</th><th>Nghỉ</th>
+              <th>GPA</th><th>Cần thi</th><th>Thi đoán</th><th>Tổng</th><th>Chữ</th><th>Cấu hình</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      nguon: 'mau',
+      lastEval: null,
+      rowsGan: [],
+      rowsSai: [],
+      rowsLich: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showAlert(id, msg, type = 'error') {
+      const el = $(id);
+      if (!msg) {
+        el.className = 'alert';
+        el.textContent = '';
+        return;
+      }
+      el.className = `alert show ${type}`;
+      el.textContent = msg;
+    }
+
+    function fillTable(tableId, rows) {
+      const tbody = $(tableId).querySelector('tbody');
+      tbody.innerHTML = '';
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        for (const cell of row) {
+          const td = document.createElement('td');
+          td.textContent = cell;
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    function exportCsv(filename, headers, rows) {
+      const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+      const lines = [headers.map(esc).join(',')];
+      for (const r of rows) lines.push(r.map(esc).join(','));
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        switchTab(tab);
+        if (tab === 'so-sanh') openCompare();
+        if (tab === 'du-lieu') loadData();
+        if (tab === 'lich-su') loadHistory();
+      });
+    });
+
+    function getForm(luu) {
+      return {
+        nguon: state.nguon,
+        hoc_phan: $('fMon').value,
+        nam_hoc: $('fNam').value,
+        hoc_ky: $('fKy').value,
+        tx1: $('fTx1').value,
+        tx2: $('fTx2').value,
+        so_tiet_nghi: $('fNghi').value,
+        gpa: $('fGpa').value,
+        k: $('fK').value,
+        do_do: $('fDoDo').value,
+        trong_so: $('fTrongSo').value,
+        chi_ky_gan_nhat: $('fGanKy').checked,
+        diem_thi: $('fDiemThi').value,
+        ma_an_danh: $('fMa').value,
+        luu,
+      };
+    }
+
+    function updateHeader(total, userCount) {
+      const isRealOnly = state.nguon === 'chi_diem_that';
+      const label = isRealOnly ? 'Chỉ điểm thật' : 'Mẫu';
+      $('headerMeta').textContent = `${label}  •  ${total} hồ sơ, ${userCount} do người dùng nhập`;
+      $('btnNguonMau').classList.toggle('btn-primary', !isRealOnly);
+      $('btnNguonThat').classList.toggle('btn-primary', isRealOnly);
+      $('btnVeMauTuSoSanh').style.display = isRealOnly ? 'inline-flex' : 'none';
+    }
+
+    async function loadMeta(nguon = 'mau') {
+      const res = await fetch(`/api/meta?nguon=${encodeURIComponent(nguon)}`);
+      const data = await res.json();
+      if (!data.ok) {
+        showAlert('alertDuLieu', data.error, 'error');
+        return false;
+      }
+      showAlert('alertDuLieu', '');
+      state.nguon = nguon;
+      updateHeader(data.tong_ho_so, data.so_nguoi_dung);
+
+      if (nguon === 'chi_diem_that') {
+        const curK = parseInt($('fK').value, 10);
+        if (!Number.isNaN(curK) && curK > data.tong_ho_so) {
+          $('fK').value = String(Math.max(1, data.tong_ho_so));
+        }
+      }
+
+      const selMon = $('fMon');
+      const curMon = selMon.value;
+      selMon.innerHTML = '';
+      data.hoc_phan.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m; opt.textContent = m;
+        selMon.appendChild(opt);
+      });
+      if (data.hoc_phan.includes(curMon)) selMon.value = curMon;
+
+      if (!$('fDoDo').options.length) {
+        data.do_do.forEach((x) => $('fDoDo').add(new Option(x, x)));
+      }
+      if (!$('fTrongSo').options.length) {
+        data.trong_so.forEach((x) => $('fTrongSo').add(new Option(x, x)));
+      }
+      $('headMt').innerHTML = ['Thật / Đoán', ...data.chu].map((c) => `<th>${c}</th>`).join('');
+      return true;
+    }
+
+    async function predict(luu = true) {
+      showAlert('alertDuDoan', '');
+      showAlert('alertSoSanh', '');
+      $('btnDuDoan').disabled = true;
+      try {
+        const res = await fetch('/api/du-doan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(getForm(luu)),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showAlert('alertDuDoan', data.error, 'error');
+          showAlert('alertSoSanh', data.error, 'error');
+          return false;
+        }
+        $('kqDau').textContent = data.dau;
+        $('kqPhu').textContent = data.phu;
+        $('kqMeta').textContent = `Lần tính gần nhất: ${data.cau}\n${data.cau_hinh}`;
+        $('soSanhHead').textContent = `${data.cau} — ${data.co_ket_qua ? data.cau_hinh : data.thong_bao}`;
+        fillTable('tblMoc', data.moc);
+        fillTable('tblGan', data.gan);
+        state.rowsGan = data.gan;
+        updateHeader(data.tong_ho_so, data.so_nguoi_dung);
+
+        if (!data.co_ket_qua) {
+          let note = data.thong_bao;
+          if (state.nguon === 'chi_diem_that') {
+            note += ' (Đang dùng nguồn "Chỉ điểm thật" — hệ thống tự loại mã ẩn danh trùng với bạn. Hãy bấm "Mã mới" nếu là người khác, giảm K, bổ sung thêm điểm thật, hoặc chuyển về "Mẫu + điểm thật".)';
+          }
+          showAlert('alertSoSanh', note, 'warn');
+        }
+
+        if (luu && $('fDiemThi').value.trim()) {
+          $('fMa').value = data.ma_an_danh;
+        }
+        if (data.canh_bao_luu) {
+          showAlert('alertDuDoan', data.canh_bao_luu, 'error');
+          $('kqLuu').textContent = 'Không ghi thêm điểm thi.';
+        } else if (data.da_luu_trung) {
+          showAlert('alertDuDoan', data.ket_qua_luu || 'Dữ liệu này đã được lưu.', 'warn');
+          $('kqLuu').textContent = data.ket_qua_luu || 'Dữ liệu này đã được lưu.';
+        } else if (data.ket_qua_luu) {
+          showAlert('alertDuDoan', data.ket_qua_luu, 'ok');
+          $('kqLuu').textContent = data.ket_qua_luu;
+        } else {
+          $('kqLuu').textContent = 'Để trống mã để tự tạo. Nhập lại mã cũ để loại hồ sơ của mình.';
+        }
+        if (luu && data.co_ket_qua) loadHistory();
+        return true;
+      } catch (err) {
+        showAlert('alertDuDoan', 'Không kết nối được server: ' + err.message, 'error');
+        showAlert('alertSoSanh', 'Không kết nối được server: ' + err.message, 'error');
+        return false;
+      } finally {
+        $('btnDuDoan').disabled = false;
+      }
+    }
+
+    async function openCompare() {
+      switchTab('so-sanh');
+      await predict(false);
+    }
+
+    async function loadData() {
+      const q = $('fTim').value.trim();
+      const res = await fetch(`/api/du-lieu?nguon=${encodeURIComponent(state.nguon)}&q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (!data.ok) {
+        showAlert('alertDuLieu', data.error, 'error');
+        return;
+      }
+      showAlert('alertDuLieu', '');
+      $('demDuLieu').textContent = `${data.so_hien_thi} hồ sơ hiển thị (tổng ${data.tong_goc}). Bộ lọc này không thay đổi mẫu dùng cho KNN.`;
+      fillTable('tblDs', data.rows);
+      updateHeader(data.tong_goc, data.so_nguoi_dung);
+    }
+
+    async function runEval() {
+      showAlert('alertDanhGia', '');
+      $('btnDanhGia').disabled = true;
+      $('btnApDungK').disabled = true;
+      $('infoDanhGia').textContent = 'Đang đánh giá…';
+      fillTable('tblCv', []);
+      fillTable('tblMt', []);
+      fillTable('tblSai', []);
+      try {
+        const res = await fetch('/api/danh-gia', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(getForm(false)),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          $('infoDanhGia').textContent = data.error;
+          showAlert('alertDanhGia', data.error, 'error');
+          return;
+        }
+        state.lastEval = data;
+        state.rowsSai = data.chi_tiet;
+        $('btnApDungK').disabled = false;
+        $('infoDanhGia').textContent =
+          `${data.mon} · ${data.do_do} · ${data.trong_so} · Chọn K = ${data.k} trên ${data.chon} · Kiểm tra ${data.thu}\n` +
+          `MAE thi ${data.mae.toFixed(3)}   ·   RMSE ${data.rmse.toFixed(3)}   ·   Đúng điểm chữ ${data.dung}/${data.n}   ·   Đúng qua/trượt ${data.dat}/${data.n}`;
+        fillTable('tblCv', data.cv);
+        fillTable('tblMt', data.mt);
+        fillTable('tblSai', data.chi_tiet);
+      } catch (err) {
+        showAlert('alertDanhGia', err.message, 'error');
+      } finally {
+        $('btnDanhGia').disabled = false;
+      }
+    }
+
+    async function loadHistory() {
+      const res = await fetch('/api/lich-su');
+      const data = await res.json();
+      if (data.ok) {
+        state.rowsLich = data.rows;
+        fillTable('tblLich', data.rows);
+      }
+    }
+
+    $('btnDuDoan').addEventListener('click', () => predict(true));
+    $('btnXemGan').addEventListener('click', openCompare);
+    $('btnXoaMa').addEventListener('click', () => {
+      $('fMa').value = '';
+      $('kqLuu').textContent = 'Đã xóa mã ẩn danh. Bấm Dự đoán và lưu để tạo mã mới.';
+      showAlert('alertDuDoan', '');
+    });
+    $('btnVeMauTuSoSanh').addEventListener('click', async () => {
+      if (await loadMeta('mau')) {
+        await loadData();
+        await predict(false);
+      }
+    });
+    $('btnNguoiMoi').addEventListener('click', () => {
+      ['fMa', 'fDiemThi', 'fTx1', 'fTx2', 'fNghi', 'fGpa'].forEach((id) => { $(id).value = ''; });
+      $('kqDau').textContent = 'Nhập thông tin của người tiếp theo';
+      $('kqPhu').textContent = '';
+      $('kqMeta').textContent = '';
+      $('kqLuu').textContent = '';
+      $('soSanhHead').textContent = 'Chưa có dữ liệu so sánh.';
+      state.rowsGan = [];
+      fillTable('tblMoc', []);
+      fillTable('tblGan', []);
+      showAlert('alertDuDoan', '');
+      showAlert('alertSoSanh', '');
+    });
+
+    $('btnNguonMau').addEventListener('click', async () => {
+      if (await loadMeta('mau')) {
+        await loadData();
+        await predict(false);
+      }
+    });
+    $('btnNguonThat').addEventListener('click', async () => {
+      if (await loadMeta('chi_diem_that')) {
+        await loadData();
+        await predict(false);
+      }
+    });
+    $('fTim').addEventListener('input', loadData);
+
+    $('btnDanhGia').addEventListener('click', runEval);
+    $('btnApDungK').addEventListener('click', () => {
+      if (!state.lastEval) return;
+      const e = state.lastEval;
+      $('fMon').value = e.mon;
+      $('fNam').value = e.nam_hoc;
+      $('fKy').value = e.hoc_ky;
+      $('fK').value = e.k;
+      $('fDoDo').value = e.do_do;
+      $('fTrongSo').value = e.trong_so;
+      $('fGanKy').checked = e.chi_ky_gan_nhat;
+      $('fDiemThi').value = '';
+      switchTab('du-doan');
+      predict(false);
+    });
+
+    $('btnTaiLich').addEventListener('click', loadHistory);
+    $('btnXuatGan').addEventListener('click', () => exportCsv(
+      'sinh_vien_tuong_tu.csv',
+      ['Mã SV','Học kỳ','TX1','TX2','Nghỉ','GPA','Thi','Tổng','Chữ','Δ thi','Δ tổng','d','Δ TX1','Δ TX2','Δ nghỉ','Δ GPA'],
+      state.rowsGan
+    ));
+    $('btnXuatSai').addEventListener('click', () => exportCsv(
+      'danh_gia_knn.csv',
+      ['Mã','Thi thật','Thi đoán','Sai số thi','Tổng thật','Tổng đoán','Chữ thật','Chữ đoán'],
+      state.rowsSai
+    ));
+    $('btnXuatLich').addEventListener('click', () => exportCsv(
+      'lich_su_du_doan.csv',
+      ['Lúc','Học phần','Học kỳ','TX1','TX2','Nghỉ','GPA','Cần thi','Thi đoán','Tổng','Chữ','Cấu hình'],
+      state.rowsLich
+    ));
+
+    (async () => {
+      if (await loadMeta('mau')) {
+        await predict(false);
+        await loadHistory();
+      }
+    })();
+  </script>
+</body>
+</html>
