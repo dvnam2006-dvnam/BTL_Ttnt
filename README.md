@@ -1,6 +1,6 @@
-# KNN dự đoán điểm học phần • Phiên bản 2
+# KNN dự đoán điểm học phần •
 
-Giải nén tất cả. Trong VS Code mở File → Open Folder → KNN_HocPhan_V2. Chọn Python 3.12 có Tcl/Tk, mở Terminal, chạy python main.py. Nếu chỉ cần dòng lệnh, chạy python demo.py. Không cần cài thêm thư viện ngoài. Chạy python -m unittest discover -v để kiểm thử.
+Giải nén tất cả. Trong VS Code mở File → Open Folder → KNN_HocPhan Chọn Python 3.12 có Tcl/Tk, mở Terminal, chạy python main.py. Nếu chỉ cần dòng lệnh, chạy python demo.py. Không cần cài thêm thư viện ngoài. Chạy python -m unittest discover -v để kiểm thử.
 
 ## Quy trình
 
